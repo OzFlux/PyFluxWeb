@@ -1,0 +1,13 @@
+name: PyFluxWeb
+channels:
+  - conda-forge
+dependencies:
+  - numpy
+  - netcdf4
+  - nicegui
+  - xarray
+  - scipy
+  - configobj
+  - pandas
+  - plotly
+prefix: /home/peter-isaac/miniconda3/envs/PyFluxWeb

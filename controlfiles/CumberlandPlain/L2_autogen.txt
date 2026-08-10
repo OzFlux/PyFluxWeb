@@ -1,0 +1,199 @@
+level = L2
+[Files]
+    file_path = /mnt/data/OzFlux/Sites/CumberlandPlain/Data/Daily/
+    in_filename = CumberlandPlain_daily_L1.nc
+    out_filename = CumberlandPlain_daily_L2.nc
+    plot_path = /mnt/data/OzFlux/Sites/CumberlandPlain/Data/Daily/plots/
+[Options]
+    IRGA_Check = No
+    SONIC_Check = No
+    call_mode = batch
+    show_plots = No
+[Variables]
+    [[AH_IRGA_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 30
+    [[AH_IRGA_Sd]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 2
+    [[CO2Sig_IRGA]]
+        [[[RangeCheck]]]
+            lower = 75
+            upper = 110
+    [[CO2_IRGA_Av]]
+        [[[RangeCheck]]]
+            lower = 500
+            upper = 2000
+    [[Fco2_EP]]
+        [[[RangeCheck]]]
+            lower = -50
+            upper = 50
+        [[[DependencyCheck]]]
+            source = CO2Sig_IRGA,Fco2_EP_QC,AH_IRGA_Sd
+    [[Fco2_EP_QC]]
+        [[[RangeCheck]]]
+            lower = -0.5
+            upper = 1.5
+    [[Fe_EP]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 600
+        [[[DependencyCheck]]]
+            source = CO2Sig_IRGA,Fe_EP_QC,AH_IRGA_Sd
+    [[Fe_EP_QC]]
+        [[[RangeCheck]]]
+            lower = -0.5
+            upper = 1.5
+    [[Fg_0.08ma]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 150
+    [[Fg_0.08mb]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 150
+    [[Fh_EP]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 600
+    [[Fh_EP_QC]]
+        [[[RangeCheck]]]
+            lower = -0.5
+            upper = 1.5
+    [[Fld]]
+        [[[RangeCheck]]]
+            lower = 200
+            upper = 700
+    [[Flu]]
+        [[[RangeCheck]]]
+            lower = 200
+            upper = 700
+    [[Fm_EP]]
+        [[[RangeCheck]]]
+            lower = -2
+            upper = 2
+    [[Fm_EP_QC]]
+        [[[RangeCheck]]]
+            lower = -0.5
+            upper = 1.5
+    [[Fn]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 1000
+    [[Fsd]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 1500
+    [[Fsu]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 500
+    [[Precip]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 50
+    [[RH_30m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 110
+    [[RH_7m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 110
+    [[RH_IRGA_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 110
+    [[Sws_0.08ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.08mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.2ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.2mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Ta_30m]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Ta_7m]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Tpanel]]
+        [[[RangeCheck]]]
+            lower = -20
+            upper = 60
+    [[Ts_0.08ma]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.08mb]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Tv_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Tv_SONIC_Sd]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 3
+    [[Vbat]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 15
+    [[Wd_30m_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Wd_7m_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Wd_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Ws_30_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+    [[Ws_7m_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+    [[Ws_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+    [[ps]]
+        [[[RangeCheck]]]
+            lower = 91.05
+            upper = 111.05
+[Plots]
+    [[Radiation]]
+        variables = Fld,Flu,Fn,Fsd,Fsu
+    [[Turbulent fluxes]]
+        variables = Fco2_EP,Fco2_EP_QC,Fe_EP,Fe_EP_QC,Fh_EP,Fh_EP_QC,Fm_EP,Fm_EP_QC,ustar_EP
+    [[Meteorology]]
+        variables = Precip,RH_30m,RH_7m,RH_IRGA_Av,Ta_30m,Ta_7m,Wd_30m_Av,Wd_7m_Av,Wd_SONIC_Av,Ws_30_Av,Ws_7m_Av,Ws_SONIC_Av,ps
+    [[Soil temperature: Ts_0.08m]]
+        variables = Ts_0.08ma,Ts_0.08mb
+    [[Soil moisture: Sws_0.08m]]
+        variables = Sws_0.08ma,Sws_0.08mb
+    [[Soil moisture: Sws_0.2m]]
+        variables = Sws_0.2ma,Sws_0.2mb
+    [[Soil heat flux]]
+        variables = Fg_0.08ma,Fg_0.08mb

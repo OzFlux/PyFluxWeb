@@ -1,0 +1,499 @@
+level = L2
+[Files]
+    file_path = /mnt/data/OzFlux/Sites/Gingin/Data/Daily/
+    in_filename = Gingin_daily_L1.nc
+    out_filename = Gingin_daily_L2.nc
+    plot_path = /mnt/data/OzFlux/Sites/Gingin/Data/Daily/plots/
+[Options]
+    IRGA_Check = Yes
+    SONIC_Check = Yes
+    call_mode = batch
+    show_plots = No
+[Variables]
+    [[AH_IRGA_Sd]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 2
+    [[CO2_IRGA_Sd]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 25
+    [[Diag_IRGA]]
+        [[[RangeCheck]]]
+            lower = -0.5
+            upper = 10.5
+    [[Diag_SONIC]]
+        [[[RangeCheck]]]
+            lower = -0.5
+            upper = 20.5
+    [[Fld]]
+        [[[RangeCheck]]]
+            lower = 200
+            upper = 700
+    [[Flu]]
+        [[[RangeCheck]]]
+            lower = 200
+            upper = 700
+    [[Fn]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 1000
+    [[Fsd]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 1500
+    [[Fsu]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 500
+    [[Precip]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 50
+    [[Sig_IRGA]]
+        [[[RangeCheck]]]
+            lower = 80
+            upper = 101
+    [[Tpanel]]
+        [[[RangeCheck]]]
+            lower = -20
+            upper = 60
+    [[Tv_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Tv_SONIC_Sd]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 3
+    [[UxA]]
+        [[[RangeCheck]]]
+            lower = -1
+            upper = 1
+    [[UxC]]
+        [[[RangeCheck]]]
+            lower = -4
+            upper = 4
+    [[UxT]]
+        [[[RangeCheck]]]
+            lower = -2
+            upper = 2
+    [[UxUy]]
+        [[[RangeCheck]]]
+            lower = -1
+            upper = 1
+    [[UxUz]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 10
+    [[Ux_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = -20
+            upper = 20
+    [[Ux_SONIC_Sd]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 3
+    [[UyA]]
+        [[[RangeCheck]]]
+            lower = -1
+            upper = 1
+    [[UyC]]
+        [[[RangeCheck]]]
+            lower = -4
+            upper = 4
+    [[UyT]]
+        [[[RangeCheck]]]
+            lower = -2
+            upper = 2
+    [[UyUz]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 10
+    [[Uy_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = -20
+            upper = 20
+    [[Uy_SONIC_Sd]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 3
+    [[UzA]]
+        [[[RangeCheck]]]
+            lower = -0.01
+            upper = 0.5
+    [[UzC]]
+        [[[RangeCheck]]]
+            lower = -2
+            upper = 2
+    [[UzT]]
+        [[[RangeCheck]]]
+            lower = -0.2
+            upper = 1
+    [[Uz_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = -1
+            upper = 1
+    [[Uz_SONIC_Sd]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 1.5
+    [[Vbat]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 15
+    [[ps]]
+        [[[RangeCheck]]]
+            lower = 90.6625
+            upper = 110.6625
+    [[AH_10m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 30
+    [[AH_15m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 30
+    [[AH_2m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 30
+    [[AH_4m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 30
+    [[AH_7m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 30
+    [[AH_IRGA_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 30
+    [[CO2_IRGA_Av]]
+        [[[RangeCheck]]]
+            lower = 500
+            upper = 2000
+    [[Fco2_DL]]
+        [[[RangeCheck]]]
+            lower = -50
+            upper = 50
+    [[Fe_DL]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 600
+    [[Fg_0.08ma]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 150
+    [[Fg_0.08mb]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 150
+    [[Fg_0.08mc]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 150
+    [[Fg_0.08md]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 150
+    [[Fg_0.08me]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 150
+    [[Fg_0.08mf]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 150
+    [[Fh_DL]]
+        [[[RangeCheck]]]
+            lower = -100
+            upper = 600
+    [[RH_10m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 110
+    [[RH_15m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 110
+    [[RH_2m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 110
+    [[RH_4m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 110
+    [[RH_7m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 110
+    [[Sws_0.06m]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.1ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.1mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.1mc]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.1md]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.2ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.2mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.4ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.4mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.4mc]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.4md]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.8ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_0.8mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_1.6ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_1.6mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_1.6mc]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_1.6md]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_2ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_4ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_4mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_6ma]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Sws_6mb]]
+        [[[RangeCheck]]]
+            lower = 0.001
+            upper = 0.5
+    [[Ta_10m]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Ta_15m]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Ta_2m]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Ta_4m]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Ta_7m]]
+        [[[RangeCheck]]]
+            lower = -10
+            upper = 50
+    [[Ts_0.04ma]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.04mb]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.04mc]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.04md]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.06m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.1ma]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.1mb]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.2ma]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.2mb]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.4ma]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_0.4mb]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_2m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_4m1]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_4m2]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_6m1]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Ts_6m2]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 60
+    [[Wd_10m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Wd_16m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Wd_2m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Wd_4m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Wd_7m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Wd_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 360
+    [[Ws_10m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+    [[Ws_16m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+    [[Ws_2m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+    [[Ws_4m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+    [[Ws_7m]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+    [[Ws_SONIC_Av]]
+        [[[RangeCheck]]]
+            lower = 0
+            upper = 20
+[Plots]
+    [[Radiation]]
+        variables = Fld,Flu,Fn,Fsd,Fsu
+    [[Covariances (SONIC)]]
+        variables = UxT,UxUy,UxUz,UyT,UyUz,UzT
+    [[Covariances (SONIC & IRGA)]]
+        variables = UxA,UxC,UyA,UyC,UzA,UzC
+    [[Turbulent fluxes]]
+        variables = Fco2_DL,Fe_DL,Fh_DL,ustar_DL
+    [[Meteorology]]
+        variables = Precip,RH_10m,RH_15m,RH_2m,RH_4m,RH_7m,Ta_10m,Ta_15m,Ta_2m,Ta_4m,Ta_7m,Wd_10m,Wd_16m,Wd_2m,Wd_4m,Wd_7m,Wd_SONIC_Av,Ws_10m,Ws_16m,Ws_2m,Ws_4m,Ws_7m,Ws_SONIC_Av,ps
+    [[Soil temperature: Ts_0.04m]]
+        variables = Ts_0.04ma,Ts_0.04mb,Ts_0.04mc,Ts_0.04md
+    [[Soil temperature: Ts_0.06m]]
+        variables = Ts_0.06m
+    [[Soil temperature: Ts_0.1m]]
+        variables = Ts_0.1ma,Ts_0.1mb
+    [[Soil temperature: Ts_0.2m]]
+        variables = Ts_0.2ma,Ts_0.2mb
+    [[Soil temperature: Ts_0.4m]]
+        variables = Ts_0.4ma,Ts_0.4mb
+    [[Soil temperature: Ts_2m]]
+        variables = Ts_2m
+    [[Soil temperature: Ts_4m]]
+        variables = Ts_4m1,Ts_4m2
+    [[Soil temperature: Ts_6m]]
+        variables = Ts_6m1,Ts_6m2
+    [[Soil moisture: Sws_0.06m]]
+        variables = Sws_0.06m
+    [[Soil moisture: Sws_0.1m]]
+        variables = Sws_0.1ma,Sws_0.1mb,Sws_0.1mc,Sws_0.1md
+    [[Soil moisture: Sws_0.2m]]
+        variables = Sws_0.2ma,Sws_0.2mb
+    [[Soil moisture: Sws_0.4m]]
+        variables = Sws_0.4ma,Sws_0.4mb,Sws_0.4mc,Sws_0.4md
+    [[Soil moisture: Sws_0.8m]]
+        variables = Sws_0.8ma,Sws_0.8mb
+    [[Soil moisture: Sws_1.6m]]
+        variables = Sws_1.6ma,Sws_1.6mb,Sws_1.6mc,Sws_1.6md
+    [[Soil moisture: Sws_2m]]
+        variables = Sws_2ma
+    [[Soil moisture: Sws_4m]]
+        variables = Sws_4ma,Sws_4mb
+    [[Soil moisture: Sws_6m]]
+        variables = Sws_6ma,Sws_6mb
+    [[Soil heat flux]]
+        variables = Fg_0.08ma,Fg_0.08mb,Fg_0.08mc,Fg_0.08md,Fg_0.08me,Fg_0.08mf
