@@ -1995,11 +1995,17 @@ def login_screen():
 
 # --- 6. Execution Runtime ---
 if __name__ in {"__main__", "nicegui"}:
-    ui.run(host='127.0.0.1',
-           port=8080,
-           storage_secret='TERN_COMPLEX_SECRET_COOKIE_KEY_2026', # Cryptographic vault token
-           reload=False,
-           title='PyFluxWeb',
-           tailwind=True,
-           # use 30 for production, 3600 for debugging
-           reconnect_timeout=3600.0)
+    port = int(os.getenv("PFW_PORT", "8080"))
+    storage_secret = os.getenv("PFW_STORAGE_SECRET")
+    if not storage_secret:
+        raise RuntimeError("PFW_STORAGE_SECRET environment variable must be set.")
+
+    ui.run(
+        host="127.0.0.1",
+        port=port,
+        storage_secret=storage_secret,
+        reload=False,
+        title="PyFluxWeb",
+        tailwind=True,
+        reconnect_timeout=3600.0,
+    )
