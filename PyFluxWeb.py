@@ -23,7 +23,8 @@ CONTROL_FILES_DIR = "/home/pisaac/controlfiles"
 DATA_FILES_DIR = "/opt/data/sites"
 # Explicit path to the secured user access configuration file
 USER_CONFIG_PATH = BASE_SETTINGS_DIR / "user_access.json"
-
+# In-memory registry of active NiceGUI client connections (keyed by client.id)
+ACTIVE_SESSIONS: Dict[str, dict] = {}
 
 def load_user_database():
     """
@@ -281,6 +282,30 @@ class DataState:
 
 # --- 2. Authentication Logic & Access Gateway ---
 
+#def verify_login(username_input, password_input):
+    #"""Checks user credentials against our external dynamic JSON config file."""
+    #username = username_input.value.strip()
+    #password = password_input.value
+
+    #user_db = load_user_database()
+
+    #if username in user_db:
+        #input_hash = hashlib.sha256(password.encode()).hexdigest()
+        #if input_hash == user_db[username]['password_hash']:
+            #app.storage.user['authenticated'] = True
+            #app.storage.user['username'] = username
+            #app.storage.user['allowed_sites'] = user_db[username]['allowed_sites']
+
+            #ui.notify(f"Welcome back, {username}!", color='positive')
+            #ui.navigate.to('/')
+            #return
+
+    #ui.notify("Invalid username or password.", color='negative')
+#def execute_logout():
+    #"""Clears user authentication cache and redirects back to the secure login gate."""
+    #app.storage.user.clear()
+    #ui.navigate.to('/')
+
 def verify_login(username_input, password_input):
     """Checks user credentials against our external dynamic JSON config file."""
     username = username_input.value.strip()
@@ -295,18 +320,23 @@ def verify_login(username_input, password_input):
             app.storage.user['username'] = username
             app.storage.user['allowed_sites'] = user_db[username]['allowed_sites']
 
+            ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            print(f"[{ts}] LOGIN: user='{username}'", flush=True)
+
             ui.notify(f"Welcome back, {username}!", color='positive')
             ui.navigate.to('/')
             return
 
     ui.notify("Invalid username or password.", color='negative')
 
-
 def execute_logout():
     """Clears user authentication cache and redirects back to the secure login gate."""
+    username = app.storage.user.get('username', 'Unknown')
+    ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    print(f"[{ts}] LOGOUT: user='{username}'", flush=True)
+
     app.storage.user.clear()
     ui.navigate.to('/')
-
 
 # --- 3. Main Application Class ---
 
@@ -351,7 +381,7 @@ class QCApp:
                                         "matches": []},
                         "Fluxes": {"patterns": ["Fch4", "Fco2", "Fe", "Fh", "Fm", "ustar"],
                                    "matches": []},
-                        "Diagnostics": {"patterns": ["Diag", "RSSI", "Signal"],
+                        "Diagnostics": {"patterns": ["Diag", "RSSI", "Signal", "Vbat"],
                                    "matches": []},
                         "Meteorology": {"patterns": ["AH", "CH4", "CO2", "H2O", "Precip",
                                                      "RH", "SH", "Ta", "VP", "Wd", "Ws", "ps"],
@@ -382,6 +412,15 @@ class QCApp:
     def build_ui(self):
         current_user = app.storage.user.get('username', 'Unknown')
 
+        # Track this browser tab/session until it disconnects
+        client = ui.context.client
+        ACTIVE_SESSIONS[client.id] = {
+                'username': current_user,
+                'connected_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                'state': self.state,
+            }
+        client.on_disconnect(lambda: ACTIVE_SESSIONS.pop(client.id, None))
+
         # Register the browser tab close / refresh interceptor
         ui.add_head_html('''
             <script>
@@ -402,6 +441,7 @@ class QCApp:
             ui.button('Logout', icon='logout', on_click=execute_logout).props('outline')
 
             if current_user == 'admin':
+                ui.button('Sessions', icon='people', on_click=self.show_active_sessions).props('outline')
                 ui.button('Shutdown', icon='power_settings_new', on_click=self.confirm_shutdown).props('color=negative')
 
             with ui.row().classes('ml-auto items-center gap-3 text-sm'):
@@ -1206,6 +1246,30 @@ class QCApp:
         self.btn_before.props(f'color={"primary" if mode == "in" else "grey"}')
         self.btn_after.props(f'color={"primary" if mode == "out" else "grey"}')
         self.display_group_plot(self.current_group_vars, self.current_plot_type)
+
+    def show_active_sessions(self):
+        """Displays currently connected browser sessions, loaded sites, and dirty flags."""
+        with ui.dialog() as dialog, ui.card().classes('p-5 min-w-[520px] gap-3'):
+            ui.label(f'Active Browser Sessions ({len(ACTIVE_SESSIONS)})').classes('text-base font-bold text-slate-800')
+
+            if not ACTIVE_SESSIONS:
+                ui.label('No active sessions recorded.').classes('text-sm text-slate-500 italic')
+            else:
+                with ui.column().classes('w-full gap-2 divide-y divide-slate-200'):
+                    for cid, info in list(ACTIVE_SESSIONS.items()):
+                        st = info['state']
+                        status_color = 'text-amber-700 font-semibold' if st.is_dirty else 'text-slate-600'
+                        dirty_label = 'UNSAVED EDITS' if st.is_dirty else 'Clean'
+                        with ui.row().classes('w-full items-center justify-between pt-2 text-sm'):
+                            with ui.column().classes('gap-0'):
+                                ui.label(f"{info['username']}  •  Site: {st.site_name}").classes('font-medium text-slate-800')
+                                ui.label(f"Mode: {st.mode} ({st.level or '-'})  •  Connected: {info['connected_at']}").classes('text-xs text-slate-500')
+                            ui.label(dirty_label).classes(f'text-xs {status_color}')
+
+            with ui.row().classes('w-full justify-end mt-2'):
+                ui.button('Close', on_click=dialog.close).props('flat')
+
+        dialog.open()
 
     def toggle_button_visibility(self, tab_name):
         """Updates visibility when switching tabs."""
