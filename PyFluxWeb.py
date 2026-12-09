@@ -1,5 +1,6 @@
 import os
-from datetime import datetime
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 from pathlib import Path
@@ -64,6 +65,8 @@ class DataState:
     is_loading: bool = False
     site_name: str = "No File Loaded"
     is_dirty: bool = False  # Track unsaved edits in memory
+    date_window: str = "all"  # "all", "1Y", "1M", "1W"
+    site_tz_name: str = ""
 
     # Stores live, cross-variable covariate lists in memory before "APPLY" is clicked
     # Key: dependent_variable_name -> Value: list of covariate strings
@@ -130,7 +133,11 @@ class DataState:
 
         # Open L1 dataset
         try:
-            self.ds_in = xr.open_dataset(l1_path)
+            ds_candidate = xr.open_dataset(l1_path)
+            if not self._validate_and_set_timezone(ds_candidate):
+                ds_candidate.close()
+                return False
+            self.ds_in = ds_candidate
             self.site_name = self.ds_in.attrs.get('site_name', 'Unknown Site')
         except Exception as e:
             ui.notify(f"Error opening L1 NetCDF file: {e}", type='negative', position='top', timeout=0, close_button=True)
@@ -158,31 +165,72 @@ class DataState:
 
         return True
 
-    def load_nc_direct(self, path: str):
+    def load_nc_direct(self, path: str) -> bool:
         """Load nc file for viewing."""
+        try:
+            ds_candidate = xr.open_dataset(path)
+        except Exception as e:
+            ui.notify(f"Error opening NetCDF file: {e}", type='negative', position='top', timeout=0, close_button=True)
+            return False
+
+        if not self._validate_and_set_timezone(ds_candidate):
+            ds_candidate.close()
+            return False
+
         self.mode = "view"
         self.pending_dependencies.clear()
         self.config_path = path
-        self.ds_in = xr.open_dataset(path)
+        self.ds_in = ds_candidate
         self.ds_out = xr.open_dataset(path)
         self.level = str(self.ds_in.attrs.get('processing_level', "L1"))
         # Initialize ConfigObj with specific PyFluxPro requirements
         self.config = ConfigObj(
                 indent_type="    ",
-                list_values=False,
-                write_empty_values=True
+                    list_values=False,
+                    write_empty_values=True
             )
         self.config['Variables'] = {}
         self.site_name = self.ds_in.attrs.get('site_name', 'nc viewing mode')
+        return True
 
     def get_cleaned_data(self, var_name: str, source: str = "in"):
-        """Slices the xarray and handles missing values."""
-        ds = self.ds_in if source == "in" else self.ds_out
-        if ds is None or var_name not in ds:
+            """Slices the xarray, applies the active display date window, and handles missing values."""
+            ds = self.ds_in if source == "in" else self.ds_out
+            if ds is None or var_name not in ds:
+                return None, None
+
+            time_vals = ds['time'].values
+            raw_data = ds[var_name].values[:, 0, 0]
+
+            start_ts, end_ts = self.get_window_bounds()
+            if start_ts is not None and end_ts is not None:
+                mask = (time_vals >= numpy.datetime64(start_ts)) & (time_vals <= numpy.datetime64(end_ts))
+                time_vals = time_vals[mask]
+                raw_data = raw_data[mask]
+
+            cleaned_data = numpy.where(raw_data == -9999, numpy.nan, raw_data)
+            return time_vals, cleaned_data
+
+    def get_window_bounds(self) -> tuple[Optional[pandas.Timestamp], Optional[pandas.Timestamp]]:
+        """Returns naive (start_ts, end_ts) in the site's local standard time (no DST shift)."""
+        if self.date_window == "all" or not self.site_tz_name:
             return None, None
-        raw_data = ds[var_name].values[:, 0, 0]
-        cleaned_data = numpy.where(raw_data == -9999, numpy.nan, raw_data)
-        return ds['time'].values, cleaned_data
+
+        tz = ZoneInfo(self.site_tz_name)
+        # Taking the minimum of Jan 1 and Jul 1 offsets yields standard time in both hemispheres
+        std_offset = min(tz.utcoffset(datetime(2026, 1, 1)), tz.utcoffset(datetime(2026, 7, 1)))
+        site_now = (datetime.now(timezone.utc) + std_offset).replace(tzinfo=None)
+        now_ts = pandas.Timestamp(site_now).floor('min')
+
+        offsets = {
+                "1Y": pandas.DateOffset(years=1),
+                "1M": pandas.DateOffset(months=1),
+                "1W": pandas.DateOffset(weeks=1),
+            }
+        offset = offsets.get(self.date_window)
+        if offset is None:
+            return None, None
+        return now_ts - offset, now_ts
 
     def get_fingerprint_data(self, var_name: str, source: str = "in"):
             """Reshapes 1D time series into 2D for Heatmaps with clean midnight alignment."""
@@ -221,7 +269,11 @@ class DataState:
         return to_float(rc.get('lower')), to_float(rc.get('upper'))
 
     def get_time_range_str(self) -> str:
-        """Returns the dataset time span formatted as 'YYYY-mm-dd HH:MM to YYYY-mm-dd HH:MM'."""
+        """Returns the active display time span formatted as 'YYYY-mm-dd HH:MM to YYYY-mm-dd HH:MM'."""
+        start_ts, end_ts = self.get_window_bounds()
+        if start_ts is not None and end_ts is not None:
+            return f"{start_ts.strftime('%Y-%m-%d %H:%M')} to {end_ts.strftime('%Y-%m-%d %H:%M')} ({self.date_window})"
+
         ds = self.ds_in if self.ds_in is not None else self.ds_out
         if ds is None or 'time' not in ds or len(ds['time']) == 0:
             return ""
@@ -279,32 +331,35 @@ class DataState:
         final_indices.sort()
         return ldt[final_indices], data[final_indices]
 
+    def _validate_and_set_timezone(self, ds: xr.Dataset) -> bool:
+        """Validates the mandatory global 'time_zone' attribute on ds_in."""
+        tz_raw = str(ds.attrs.get('time_zone', '')).strip()
+        if not tz_raw:
+            ui.notify(
+                    "Dataset rejected: mandatory global attribute 'time_zone' is missing or empty.",
+                    type='negative',
+                    position='top',
+                    timeout=0,
+                    close_button='Close',
+                )
+            return False
+
+        try:
+            ZoneInfo(tz_raw)
+        except ZoneInfoNotFoundError:
+            ui.notify(
+                    f"Dataset rejected: unrecognized 'time_zone' attribute '{tz_raw}'.",
+                    type='negative',
+                    position='top',
+                    timeout=0,
+                    close_button='Close',
+                )
+            return False
+
+        self.site_tz_name = tz_raw
+        return True
 
 # --- 2. Authentication Logic & Access Gateway ---
-
-#def verify_login(username_input, password_input):
-    #"""Checks user credentials against our external dynamic JSON config file."""
-    #username = username_input.value.strip()
-    #password = password_input.value
-
-    #user_db = load_user_database()
-
-    #if username in user_db:
-        #input_hash = hashlib.sha256(password.encode()).hexdigest()
-        #if input_hash == user_db[username]['password_hash']:
-            #app.storage.user['authenticated'] = True
-            #app.storage.user['username'] = username
-            #app.storage.user['allowed_sites'] = user_db[username]['allowed_sites']
-
-            #ui.notify(f"Welcome back, {username}!", color='positive')
-            #ui.navigate.to('/')
-            #return
-
-    #ui.notify("Invalid username or password.", color='negative')
-#def execute_logout():
-    #"""Clears user authentication cache and redirects back to the secure login gate."""
-    #app.storage.user.clear()
-    #ui.navigate.to('/')
 
 def verify_login(username_input, password_input):
     """Checks user credentials against our external dynamic JSON config file."""
@@ -444,6 +499,13 @@ class QCApp:
                 ui.button('Sessions', icon='people', on_click=self.show_active_sessions).props('outline')
                 ui.button('Shutdown', icon='power_settings_new', on_click=self.confirm_shutdown).props('color=negative')
 
+            ui.separator().props('vertical').classes('mx-2')
+            self.window_toggle = ui.toggle(
+                {'all': 'All', '1Y': '1 Year', '1M': '1 Month', '1W': '1 Week'},
+                value='all',
+                on_change=self.on_date_window_change
+            ).props('dense no-caps outline')
+
             with ui.row().classes('ml-auto items-center gap-3 text-sm'):
                 ui.label(f'User: {current_user}').classes('text-slate-600 font-medium')
                 ui.label().bind_text_from(
@@ -490,6 +552,18 @@ class QCApp:
         # Register the listener for the JavaScript emitEvent from toggle_drag_mode
         ui.on('plotly_box_selected', self.handle_plot_selection)
 
+    def on_date_window_change(self, e):
+        """Updates the global display window and refreshes whichever view is active."""
+        self.state.date_window = e.value
+        if self.state.current_variable and hasattr(self, 'plotly_chart') and not self.plotly_chart.is_deleted:
+            if hasattr(self, 'single_date_label') and not self.single_date_label.is_deleted:
+                self.single_date_label.text = self.state.get_time_range_str()
+            self.update_single_plot()
+        elif hasattr(self, 'current_group_vars') and hasattr(self, 'group_plot_display') and not self.group_plot_display.is_deleted:
+            if hasattr(self, 'group_date_label') and not self.group_date_label.is_deleted:
+                self.group_date_label.text = self.state.get_time_range_str()
+            self.display_group_plot(self.current_group_vars, self.current_plot_type)
+
     async def pick_file(self):
         """Triggered by 'Choose File' button."""
         # The update_grid method will automatically restrict the displayed site folders.
@@ -498,23 +572,29 @@ class QCApp:
         result = await local_file_picker(default_picker_root)
         if result:
             self.plot_container.clear()
+            self.state.current_variable = None
             with self.plot_container:
                 ui.label('Select a variable or group to begin.').classes('absolute-center text-grey')
 
             path = result[0]
             if path.lower().endswith('.nc'):
-                self.state.load_nc_direct(path)
+                if not self.state.load_nc_direct(path):
+                    return
             else:
                 success = self.state.load_config(path)
                 if not success:
                     ui.notify(
-                        f"Failed to load control file: {os.path.basename(path)}",
-                        type='negative',
-                        position='top',
-                        timeout=0,
-                        close_button=True
-                    )
+                                f"Failed to load control file: {os.path.basename(path)}",
+                                type='negative',
+                                position='top',
+                                timeout=0,
+                                close_button=True
+                            )
                     return
+
+            self.state.date_window = "all"
+            if hasattr(self, 'window_toggle') and not self.window_toggle.is_deleted:
+                self.window_toggle.value = "all"
 
             # If L2 was synthesized, recalculate data in memory FIRST
             if getattr(self.state, 'l2_synthesized', False):
@@ -584,9 +664,12 @@ class QCApp:
                 print(f"Unexpected mode {mode}")
                 return
 
+            #if match_list:
+                #children = [{'id': f'group_var:{group_name}:{v}', 'label': v} for v in match_list]
+                #group_nodes.append({'id': f'group:{group_name}', 'label': group_name, 'children': children})
+
             if match_list:
-                children = [{'id': f'group_var:{group_name}:{v}', 'label': v} for v in match_list]
-                group_nodes.append({'id': f'group:{group_name}', 'label': group_name, 'children': children})
+                group_nodes.append({'id': f'group:{group_name}', 'label': group_name})
 
         display_vars = sorted(all_nc_vars) if mode == "view" else sorted(vetted_vars)
         variable_nodes = [self._build_var_node(f'var:{v}', v, source_ds) for v in display_vars]
@@ -658,7 +741,8 @@ class QCApp:
         with self.plot_container:
             if node_type == 'group':
                 self.render_group_area(name)
-            elif node_type == 'var' or node_type == 'group_var':
+            #elif node_type == 'var' or node_type == 'group_var':
+            elif node_type == 'var':
                 self.render_single_plot(name)
 
     def recalculate_all_from_config(self):
@@ -790,7 +874,7 @@ class QCApp:
                         .props('color=grey')
             before_after_row.set_visibility(self.state.mode == "qc")
 
-            ui.label(self.state.get_time_range_str()).classes('text-xs font-semibold text-slate-600')
+            self.group_date_label = ui.label(self.state.get_time_range_str()).classes('text-xs font-semibold text-slate-600')
 
             with ui.row():
                 ui.button('Time Series', on_click=lambda: self.display_group_plot(var_list, 'ts'))
@@ -803,6 +887,7 @@ class QCApp:
 
     def display_group_plot(self, var_list, plot_type):
         self.group_plot_display.clear()
+        self.current_plot_type = plot_type
         source_key = "in" if self.group_view_mode == "in" else "out"
         ds = self.state.ds_in if source_key == "in" else self.state.ds_out
 
@@ -873,104 +958,113 @@ class QCApp:
                             col=1
                         )
 
-                fig.update_xaxes(
+                start_ts, end_ts = self.state.get_window_bounds()
+                xaxis_kwargs = dict(
+                                tickfont=dict(size=10),
+                                ticks="outside",
+                                ticklen=3,
+                                row=num_vars,
+                                col=1
+                            )
+                if start_ts is not None and end_ts is not None:
+                    xaxis_kwargs['range'] = [start_ts.to_pydatetime(), end_ts.to_pydatetime()]
+                fig.update_xaxes(**xaxis_kwargs)
+
+                fig.update_layout(
+                                template='plotly_white',
+                                showlegend=False,
+                                height=fig_height,
+                                margin=dict(l=45, r=25, t=15, b=35),
+                                uirevision=self.state.date_window
+                            )
+                ui.plotly(fig).classes('w-full')
+
+            elif plot_type == 'fp':
+                num_cols = len(valid_vars)
+                h_spacing = 0.035  # Tighter panel spacing to maximize width
+
+                fig = make_subplots(
+                    rows=1,
+                    cols=num_cols,
+                    shared_yaxes=True,
+                    horizontal_spacing=h_spacing,
+                    subplot_titles=valid_vars
+                )
+
+                col_width = (1.0 - (num_cols - 1) * h_spacing) / num_cols
+                cbar_len = col_width * 0.92
+
+                has_any_fp = False
+                for i, v in enumerate(valid_vars):
+                    x_axis, y_axis, z_data = self.state.get_fingerprint_data(v, source_key)
+                    if z_data is not None:
+                        has_any_fp = True
+                        cbar_x = i * (col_width + h_spacing) + (col_width / 2.0)
+
+                        fig.add_trace(
+                            go.Heatmap(
+                                z=z_data,
+                                x=x_axis,
+                                y=y_axis,
+                                colorscale='Viridis',
+                                showscale=True,
+                                colorbar=dict(
+                                    orientation='h',
+                                    len=cbar_len,
+                                    thickness=8,        # Compact height
+                                    x=cbar_x,
+                                    xanchor='center',
+                                    y=-0.08,            # Tightly hugs the X axis
+                                    yanchor='top',
+                                    tickfont=dict(size=8)
+                                ),
+                                name=v
+                            ),
+                            row=1,
+                            col=i + 1
+                        )
+
+                        # Drop X-axis slightly and keep Hour title tight
+                        fig.update_xaxes(
+                            title=dict(text="Hour", font=dict(size=10), standoff=2),
+                            tickvals=[0, 6, 12, 18, 23],
+                            tickfont=dict(size=9),
+                            ticks="outside",
+                            ticklen=3,
+                            row=1,
+                            col=i + 1
+                        )
+
+                if not has_any_fp:
+                    ui.label("No data available in the selected date window.").classes("text-grey-7 italic p-4")
+                    return
+
+                # Shared Y-axis: Year-only major labels (%Y) with 3-month minor ticks
+                fig.update_yaxes(
+                    title_text="",                      # Omit "Date" to save left margin space
+                    tickformat="%Y",                    # Display only year (e.g. 2024, 2025)
+                    dtick="M12",                        # Major tick every 12 months (1 year)
+                    minor=dict(
+                        dtick="M3",                     # Minor tick every 3 months (quarterly)
+                        ticks="outside",
+                        ticklen=3,
+                        showgrid=False                  # Keeps heatmaps uncluttered
+                    ),
                     tickfont=dict(size=10),
                     ticks="outside",
-                    ticklen=3,
-                    row=num_vars,
+                    ticklen=4,
+                    row=1,
                     col=1
                 )
 
                 fig.update_layout(
                     template='plotly_white',
-                    showlegend=False,
-                    height=fig_height,
-                    margin=dict(l=45, r=25, t=15, b=35),
-                    uirevision='constant'
+                    # Maximized vertical height: small top/bottom/left padding
+                    margin=dict(l=45, r=25, t=25, b=48),
+                    uirevision=self.state.date_window
                 )
 
-                ui.plotly(fig).classes('w-full')
-
-            elif plot_type == 'fp':
-                            num_cols = len(valid_vars)
-                            h_spacing = 0.035  # Tighter panel spacing to maximize width
-
-                            fig = make_subplots(
-                                rows=1,
-                                cols=num_cols,
-                                shared_yaxes=True,
-                                horizontal_spacing=h_spacing,
-                                subplot_titles=valid_vars
-                            )
-
-                            col_width = (1.0 - (num_cols - 1) * h_spacing) / num_cols
-                            cbar_len = col_width * 0.92
-
-                            for i, v in enumerate(valid_vars):
-                                x_axis, y_axis, z_data = self.state.get_fingerprint_data(v, source_key)
-                                if z_data is not None:
-                                    cbar_x = i * (col_width + h_spacing) + (col_width / 2.0)
-
-                                    fig.add_trace(
-                                        go.Heatmap(
-                                            z=z_data,
-                                            x=x_axis,
-                                            y=y_axis,
-                                            colorscale='Viridis',
-                                            showscale=True,
-                                            colorbar=dict(
-                                                orientation='h',
-                                                len=cbar_len,
-                                                thickness=8,        # Compact height
-                                                x=cbar_x,
-                                                xanchor='center',
-                                                y=-0.08,            # Tightly hugs the X axis
-                                                yanchor='top',
-                                                tickfont=dict(size=8)
-                                            ),
-                                            name=v
-                                        ),
-                                        row=1,
-                                        col=i + 1
-                                    )
-
-                                    # Drop X-axis slightly and keep Hour title tight
-                                    fig.update_xaxes(
-                                        title=dict(text="Hour", font=dict(size=10), standoff=2),
-                                        tickvals=[0, 6, 12, 18, 23],
-                                        tickfont=dict(size=9),
-                                        ticks="outside",
-                                        ticklen=3,
-                                        row=1,
-                                        col=i + 1
-                                    )
-
-                            # Shared Y-axis: Year-only major labels (%Y) with 3-month minor ticks
-                            fig.update_yaxes(
-                                title_text="",                      # Omit "Date" to save left margin space
-                                tickformat="%Y",                    # Display only year (e.g. 2024, 2025)
-                                dtick="M12",                        # Major tick every 12 months (1 year)
-                                minor=dict(
-                                    dtick="M3",                     # Minor tick every 3 months (quarterly)
-                                    ticks="outside",
-                                    ticklen=3,
-                                    showgrid=False                  # Keeps heatmaps uncluttered
-                                ),
-                                tickfont=dict(size=10),
-                                ticks="outside",
-                                ticklen=4,
-                                row=1,
-                                col=1
-                            )
-
-                            fig.update_layout(
-                                template='plotly_white',
-                                # Maximized vertical height: small top/bottom/left padding
-                                margin=dict(l=45, r=25, t=25, b=48),
-                                uirevision='constant'
-                            )
-
-                            ui.plotly(fig).classes('w-full h-full')
+                ui.plotly(fig).classes('w-full h-full')
 
     def render_single_plot(self, var_name):
         self.state.current_variable = var_name
@@ -982,8 +1076,10 @@ class QCApp:
         # 1. Build the plot display container ONCE
         # Date range header above the plot
         date_span = self.state.get_time_range_str()
-        if date_span:
-            ui.label(date_span).classes('w-full text-center text-xs font-semibold text-slate-600 pb-1')
+        self.single_date_label = ui.label(date_span).classes('w-full text-center text-xs font-semibold text-slate-600 pb-1')
+        self.single_date_label.set_visibility(bool(date_span))
+        #if date_span:
+            #ui.label(date_span).classes('w-full text-center text-xs font-semibold text-slate-600 pb-1')
 
         # 1. Build the plot display container ONCE
         plot_height_class = 'h-[82%]' if self.state.mode == "qc" else 'h-[95%]'
@@ -1207,12 +1303,20 @@ class QCApp:
                 **style_out
             ))
 
+        start_ts, end_ts = self.state.get_window_bounds()
+        xaxis_cfg = (
+                dict(range=[start_ts.to_pydatetime(), end_ts.to_pydatetime()])
+                if (start_ts is not None and end_ts is not None)
+                else dict()
+            )
+
         fig.update_layout(
                 dragmode=self.current_dragmode,
                 template='plotly_white',
                 showlegend=False,
                 margin=dict(l=60, r=60, t=10, b=40),
-                uirevision='constant',
+                uirevision=self.state.date_window,
+                xaxis=xaxis_cfg,
                 yaxis=dict(
                     title=dict(text=f"{var_name} (Source / L1)", font=dict(color="#d62728")),
                     tickfont=dict(color="#d62728"),
